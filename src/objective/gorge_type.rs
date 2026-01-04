@@ -107,7 +107,34 @@ impl GorgeType {
         obj.add_sub_type(item_type);
         obj
     }
-    
+
+    pub const INT_LIST: Lazy<GorgeType> = Lazy::new(|| {
+        GorgeType::object("IntList", "Gorge")
+    });
+
+    pub const FLOAT_LIST: Lazy<GorgeType> = Lazy::new(|| {
+        GorgeType::object("FloatList", "Gorge")
+    });
+
+    pub const BOOL_LIST: Lazy<GorgeType> = Lazy::new(|| {
+        GorgeType::object("BoolList", "Gorge")
+    });
+
+    pub const STRING_LIST: Lazy<GorgeType> = Lazy::new(|| {
+        GorgeType::object("StringList", "Gorge")
+    });
+
+    pub fn object_list(item_type: GorgeType) -> Self {
+        let mut obj = GorgeType::new(
+            BasicType::Object,
+            Some("ObjectList".to_string()),
+            Some("Gorge".to_string()),
+            true
+        );
+        obj.add_sub_type(item_type);
+        obj
+    }
+
 
     pub fn object(class_name: &str, namespace_name: &str) -> Self {
         GorgeType::new(
@@ -117,4 +144,50 @@ impl GorgeType {
             false,
         )
     }
+
+    pub fn injector(injected_class: GorgeType) -> Self {
+        let mut obj = GorgeType::new(
+            BasicType::Object,
+            Some("Injector".to_string()),
+            Some("Gorge".to_string()),
+            true
+        );
+        obj.add_sub_type(injected_class);
+        obj
+    }
+
+    pub fn generics(class_name: &str) -> Self {
+        GorgeType::new(
+            BasicType::Object,
+            Some(class_name.to_string()),
+            None,
+            true
+        )
+    }
+
+    pub fn interface(interface_name: &str, namespace_name: Option<&str>) -> Self {
+        GorgeType::new(
+            BasicType::Interface,
+            Some(interface_name.to_string()),
+            namespace_name.map(|s| s.to_string()),
+            false
+        )
+    }
+
+    pub fn delegate(return_type: GorgeType) -> Self {
+        let mut obj = GorgeType::new(
+            BasicType::Delegate,
+            Some("Delegate".to_string()),
+            Some("Gorge".to_string()),
+            true
+        );
+        obj.add_sub_type(return_type);
+        obj
+    }
+
+    pub fn add_parameter_type(&mut self, param_type: GorgeType) -> &mut Self {
+        self.sub_types.push(param_type);
+        self
+    }
+
 }
