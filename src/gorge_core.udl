@@ -1,0 +1,18 @@
+namespace gorge_core{};
+
+enum BasicType {
+    "Int",
+    "Float",
+    "Bool",
+    "Enum",
+    "String",
+    "Object",
+    "Interface",
+    "Delegate"
+};
+
+interface GorgeType {
+    constructor(BasicType basic_type, string? class_name, string? namespace_name, boolean is_generics);
+
+    
+};

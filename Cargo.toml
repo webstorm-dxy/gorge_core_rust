@@ -1,0 +1,21 @@
+[package]
+name = "gorge_core_rust"
+version = "0.1.0"
+edition = "2024"
+
+
+[lib]
+name = "gorge_core"
+crate-type = ["cdylib", "lib"]
+
+[features]
+default = ["native"]
+csharp-support = []
+native = []
+
+[dependencies]
+once_cell = "1.21.3"
+uniffi = "0.29.0"
+
+[build-dependencies]
+uniffi = { version = "0.29.0", features = ["build"] }
