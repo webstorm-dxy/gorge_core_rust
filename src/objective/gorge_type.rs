@@ -22,6 +22,7 @@ impl GorgeType {
         class_name: Option<String>,
         namespace_name: Option<String>,
         is_generics: bool,
+        sub_types: Vec<GorgeType>,
     ) -> Self {
         Self {
             full_name: None,
@@ -29,7 +30,7 @@ impl GorgeType {
             class_name,
             namespace_name,
             is_generics,
-            sub_types: Vec::new(),
+            sub_types,
         }
     }
     /// # 未使用feature标记的函数不提供给C#使用
@@ -73,13 +74,13 @@ impl GorgeType {
     }
 
     pub const INT: Lazy<GorgeType> =
-        Lazy::new(|| GorgeType::new(BasicType::Int, None, None, false));
+        Lazy::new(|| GorgeType::new(BasicType::Int, None, None, false, Vec::new()));
     pub const FLOAT: Lazy<GorgeType> =
-        Lazy::new(|| GorgeType::new(BasicType::Float, None, None, false));
+        Lazy::new(|| GorgeType::new(BasicType::Float, None, None, false, Vec::new()));
     pub const BOOL: Lazy<GorgeType> =
-        Lazy::new(|| GorgeType::new(BasicType::Bool, None, None, false));
+        Lazy::new(|| GorgeType::new(BasicType::Bool, None, None, false, Vec::new()));
     pub const STRING: Lazy<GorgeType> =
-        Lazy::new(|| GorgeType::new(BasicType::String, None, None, false));
+        Lazy::new(|| GorgeType::new(BasicType::String, None, None, false, Vec::new()));
 
     pub const INT_ARRAY: Lazy<GorgeType> = Lazy::new(|| {
         GorgeType::object("IntArray", "Gorge")
@@ -98,14 +99,13 @@ impl GorgeType {
     });
 
     pub fn object_array(item_type: GorgeType) -> Self {
-        let mut obj = GorgeType::new(
+        GorgeType::new(
             BasicType::Object,
             Some("ObjectArray".to_string()),
             Some("Gorge".to_string()),
-            true
-        );
-        obj.add_sub_type(item_type);
-        obj
+            true,
+            vec![item_type]
+        )
     }
 
     pub const INT_LIST: Lazy<GorgeType> = Lazy::new(|| {
@@ -125,14 +125,13 @@ impl GorgeType {
     });
 
     pub fn object_list(item_type: GorgeType) -> Self {
-        let mut obj = GorgeType::new(
+        GorgeType::new(
             BasicType::Object,
             Some("ObjectList".to_string()),
             Some("Gorge".to_string()),
-            true
-        );
-        obj.add_sub_type(item_type);
-        obj
+            true,
+            vec![item_type]
+        )
     }
 
 
@@ -142,18 +141,18 @@ impl GorgeType {
             Some(class_name.to_string()),
             Some(namespace_name.to_string()),
             false,
+            Vec::new(),
         )
     }
 
     pub fn injector(injected_class: GorgeType) -> Self {
-        let mut obj = GorgeType::new(
+        GorgeType::new(
             BasicType::Object,
             Some("Injector".to_string()),
             Some("Gorge".to_string()),
-            true
-        );
-        obj.add_sub_type(injected_class);
-        obj
+            true,
+            vec![injected_class]
+        )
     }
 
     pub fn generics(class_name: &str) -> Self {
@@ -161,7 +160,8 @@ impl GorgeType {
             BasicType::Object,
             Some(class_name.to_string()),
             None,
-            true
+            true,
+            Vec::new(),
         )
     }
 
@@ -170,24 +170,33 @@ impl GorgeType {
             BasicType::Interface,
             Some(interface_name.to_string()),
             namespace_name.map(|s| s.to_string()),
-            false
+            false,
+            Vec::new(),
         )
     }
 
     pub fn delegate(return_type: GorgeType) -> Self {
-        let mut obj = GorgeType::new(
+        GorgeType::new(
             BasicType::Delegate,
             Some("Delegate".to_string()),
             Some("Gorge".to_string()),
-            true
-        );
-        obj.add_sub_type(return_type);
-        obj
+            true,
+            vec![return_type]
+        )
     }
 
     pub fn add_parameter_type(&mut self, param_type: GorgeType) -> &mut Self {
         self.sub_types.push(param_type);
         self
+    }
+
+    pub fn create_generics_instance_type(&mut self) -> Result<&mut Self,()> {
+        if self.is_generics {
+            panic!("不能直接填充泛型类本身")
+        }
+    
+
+        Ok(self)
     }
 
 }

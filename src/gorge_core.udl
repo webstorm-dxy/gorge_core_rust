@@ -11,8 +11,3 @@ enum BasicType {
     "Delegate"
 };
 
-interface GorgeType {
-    constructor(BasicType basic_type, string? class_name, string? namespace_name, boolean is_generics);
-
-    
-};

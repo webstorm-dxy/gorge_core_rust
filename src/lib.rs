@@ -16,14 +16,16 @@ mod test {
             BasicType::Int,
             Option::from(String::from("class")),
             Option::from(String::from("namespace")),
-            false
-        ).add_sub_type(
-            GorgeType::new(
-                BasicType::Int,
-                Option::from(String::from("class")),
-                Option::from(String::from("namespace")),
-                false
-            )
-        ).build();
+            false,
+            vec![
+                GorgeType::new(
+                    BasicType::Int,
+                    Option::from(String::from("class")),
+                    Option::from(String::from("namespace")),
+                    false,
+                    Vec::new()
+                )
+            ]
+        );
     }
 }
