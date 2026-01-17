@@ -1,6 +1,9 @@
 #[cfg(feature = "csharp-support")]
 use std::sync::Arc;
-use std::{hash::DefaultHasher, hash::Hash, hash::Hasher};
+use std::{
+    fmt,
+    hash::{DefaultHasher, Hash, Hasher},
+};
 
 use once_cell::sync::Lazy;
 
@@ -35,10 +38,6 @@ impl GorgeType {
     }
     /// # 未使用feature标记的函数不提供给C#使用
     /// 这里使用只能原生使用，不提供ffi的功能，要把ffi的功能包装在udl里面
-    pub fn add_sub_type(&mut self, sub_type: GorgeType) -> &mut Self {
-        self.sub_types.push(sub_type);
-        self
-    }
 
     pub fn build(&self) -> &Self {
         self
@@ -82,21 +81,14 @@ impl GorgeType {
     pub const STRING: Lazy<GorgeType> =
         Lazy::new(|| GorgeType::new(BasicType::String, None, None, false, Vec::new()));
 
-    pub const INT_ARRAY: Lazy<GorgeType> = Lazy::new(|| {
-        GorgeType::object("IntArray", "Gorge")
-    });
+    pub const INT_ARRAY: Lazy<GorgeType> = Lazy::new(|| GorgeType::object("IntArray", "Gorge"));
 
-    pub const FLOAT_ARRAY: Lazy<GorgeType> = Lazy::new(|| {
-        GorgeType::object("FloatArray", "Gorge")
-    });
+    pub const FLOAT_ARRAY: Lazy<GorgeType> = Lazy::new(|| GorgeType::object("FloatArray", "Gorge"));
 
-    pub const BOOL_ARRAY: Lazy<GorgeType> = Lazy::new(|| {
-        GorgeType::object("BoolArray", "Gorge")
-    });
+    pub const BOOL_ARRAY: Lazy<GorgeType> = Lazy::new(|| GorgeType::object("BoolArray", "Gorge"));
 
-    pub const STRING_ARRAY: Lazy<GorgeType> = Lazy::new(|| {
-        GorgeType::object("StringArray", "Gorge")
-    });
+    pub const STRING_ARRAY: Lazy<GorgeType> =
+        Lazy::new(|| GorgeType::object("StringArray", "Gorge"));
 
     pub fn object_array(item_type: GorgeType) -> Self {
         GorgeType::new(
@@ -104,25 +96,17 @@ impl GorgeType {
             Some("ObjectArray".to_string()),
             Some("Gorge".to_string()),
             true,
-            vec![item_type]
+            vec![item_type],
         )
     }
 
-    pub const INT_LIST: Lazy<GorgeType> = Lazy::new(|| {
-        GorgeType::object("IntList", "Gorge")
-    });
+    pub const INT_LIST: Lazy<GorgeType> = Lazy::new(|| GorgeType::object("IntList", "Gorge"));
 
-    pub const FLOAT_LIST: Lazy<GorgeType> = Lazy::new(|| {
-        GorgeType::object("FloatList", "Gorge")
-    });
+    pub const FLOAT_LIST: Lazy<GorgeType> = Lazy::new(|| GorgeType::object("FloatList", "Gorge"));
 
-    pub const BOOL_LIST: Lazy<GorgeType> = Lazy::new(|| {
-        GorgeType::object("BoolList", "Gorge")
-    });
+    pub const BOOL_LIST: Lazy<GorgeType> = Lazy::new(|| GorgeType::object("BoolList", "Gorge"));
 
-    pub const STRING_LIST: Lazy<GorgeType> = Lazy::new(|| {
-        GorgeType::object("StringList", "Gorge")
-    });
+    pub const STRING_LIST: Lazy<GorgeType> = Lazy::new(|| GorgeType::object("StringList", "Gorge"));
 
     pub fn object_list(item_type: GorgeType) -> Self {
         GorgeType::new(
@@ -130,10 +114,9 @@ impl GorgeType {
             Some("ObjectList".to_string()),
             Some("Gorge".to_string()),
             true,
-            vec![item_type]
+            vec![item_type],
         )
     }
-
 
     pub fn object(class_name: &str, namespace_name: &str) -> Self {
         GorgeType::new(
@@ -151,7 +134,7 @@ impl GorgeType {
             Some("Injector".to_string()),
             Some("Gorge".to_string()),
             true,
-            vec![injected_class]
+            vec![injected_class],
         )
     }
 
@@ -181,22 +164,110 @@ impl GorgeType {
             Some("Delegate".to_string()),
             Some("Gorge".to_string()),
             true,
-            vec![return_type]
+            vec![return_type],
         )
     }
 
-    pub fn add_parameter_type(&mut self, param_type: GorgeType) -> &mut Self {
-        self.sub_types.push(param_type);
-        self
-    }
-
-    pub fn create_generics_instance_type(&mut self) -> Result<&mut Self,()> {
+    pub fn create_generics_instance_type(
+        &mut self,
+        types: Vec<GorgeType>,
+    ) -> Result<GorgeType, ()> {
         if self.is_generics {
             panic!("不能直接填充泛型类本身")
         }
-    
+        let mut sub_types: Vec<GorgeType> = Vec::with_capacity(self.sub_types.len());
+        let mut j = 0;
 
-        Ok(self)
+        for i in 0..sub_types.len() {
+            let sub_type = &sub_types[i];
+
+            if sub_type.is_generics {
+                sub_types[i] = types[i].clone();
+                j += 1;
+            } else {
+                sub_types[i] = self.sub_types[i].clone();
+            }
+        }
+
+        Ok(GorgeType::new(
+            self.basic_type.clone(),
+            self.class_name.clone(),
+            self.namespace_name.clone(),
+            false,
+            sub_types,
+        ))
     }
 
+    pub fn hardcode_type(&self) -> String {
+        match &self.basic_type {
+            BasicType::Int => "int".to_string(),
+            BasicType::Float => "float".to_string(),
+            BasicType::Bool => "bool".to_string(),
+            BasicType::String => "string".to_string(),
+            BasicType::Enum => self.get_full_name().expect("FullName is empty"),
+            BasicType::Object => match self.get_full_name().expect("FullName is empty").as_str() {
+                "Gorge.Injector" => format!(
+                    "{}^",
+                    self.sub_types[0]
+                        .get_full_name()
+                        .expect("FullName is empty")
+                ),
+                "Gorge.IntArray" => "int[]".to_string(),
+                "Gorge.StringArray" => "string[]".to_string(),
+                "Gorge.ObjectArray" => format!("{}[]", self.sub_types[0].hardcode_type()),
+                _ => self.get_full_name().expect("FullName is empty"),
+            },
+            BasicType::Interface => self.get_full_name().expect("FullName is empty"),
+            BasicType::Delegate => format!("类型{}暂不支持硬编码", self),
+            _ => format!("类型{}无法生成硬编码", self),
+        }
+    }
+}
+
+impl fmt::Display for GorgeType {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let namespace_part = match &self.namespace_name {
+            Some(ns) => format!("{}.", ns),
+            None => String::new(),
+        };
+
+        let full_name = || -> String {
+            match &self.class_name {
+                Some(cls) => format!("{}{}", namespace_part, cls),
+                None => namespace_part,
+            }
+        };
+
+        match &self.basic_type {
+            BasicType::Int => write!(f, "int"),
+            BasicType::Float => write!(f, "float"),
+            BasicType::Bool => write!(f, "bool"),
+            BasicType::Enum => write!(f, "{}(Enum)", full_name()),
+            BasicType::String => write!(f, "string"),
+            BasicType::Object => {
+                if self.sub_types.is_empty() {
+                    write!(f, "{}", full_name())
+                } else {
+                    let sub_types_str: Vec<String> =
+                        self.sub_types.iter().map(|t| t.to_string()).collect();
+                    write!(f, "{}({})", full_name(), sub_types_str.join(","))
+                }
+            }
+            BasicType::Interface => write!(f, "{}(Interface)", full_name()),
+            BasicType::Delegate => {
+                if self.sub_types.is_empty() {
+                    write!(f, "delegate:Void()")
+                } else {
+                    let return_type = self.sub_types[0].to_string();
+                    let params: Vec<String> = self
+                        .sub_types
+                        .iter()
+                        .skip(1)
+                        .map(|t| t.to_string())
+                        .collect();
+                    write!(f, "delegate:{}({})", return_type, params.join(","))
+                }
+            }
+        }
+    }
 }
